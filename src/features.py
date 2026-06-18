@@ -15,6 +15,20 @@ def compute_financial_features(input_path: str, output_path: str):
     df = pd.read_csv(input_path, parse_dates=['date'])
     df = df.sort_values('date').reset_index(drop=True)
     
+    # 🛡️ SENIOR GUARDRAIL AGAINST YFINANCE INTERNAL SCHEMAS
+    # Enforce standard closing price mapping if provided as adjusted close
+    if 'adj close' in df.columns and 'close' not in df.columns:
+        df.rename(columns={'adj close': 'close'}, inplace=True)
+    
+    # Structural normalization to guarantee lowercase naming conventions and strip whitespace
+    df.columns = [str(col).strip().lower() for col in df.columns]
+    
+    # Strict validation of baseline metric existence before entering financial calculus
+    if 'close' not in df.columns:
+        # Positional index fallback mechanism (index 4 corresponds to close prices under standard structures)
+        print("[!] Warning: 'close' column not found by name. Applying positional fallback...")
+        df.rename(columns={df.columns[4]: 'close'}, inplace=True)
+
     # --- 1. LOG RETURNS (Certified ultra-stationary variable via ADF test) ---
     df['log_returns'] = np.log(df['close'] / df['close'].shift(1))
     
