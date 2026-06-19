@@ -25,12 +25,12 @@ def fetch_crypto_data(ticker: str, start_date: str, end_date: str) -> pd.DataFra
     
     # 🛡️ HARD FLATTENING MECHANISM FOR MODERN YFINANCE MULTI-INDEX
     if isinstance(df.columns, pd.MultiIndex):
-        # Extract the first level (Price metrics: Open, High, Low, Close, Volume)
-        df.columns = [str(col[0]).strip().lower() for col in df.columns]
-    else:
-        df.columns = [str(col).strip().lower() for col in df.columns]
+        # Extract strictly the first level (Price metrics) avoiding tuple index extraction errors
+        df.columns = df.columns.get_level_values(0)
+        
+    df.columns = [str(col).strip().lower() for col in df.columns]
 
-    # Stablize date columns
+    # Stabilize date columns
     df.index.name = "date"
     df.reset_index(inplace=True)
     
@@ -67,5 +67,5 @@ if __name__ == "__main__":
         btc_df.to_csv(output_path, index=False)
         print(f"[+] File securely saved at: {output_path}")
     except Exception as error:
-        print(f"[-] Unexpected pipeline error: {error}")
+        print(f"[-] Unexpected pipeline error: {error}", file=sys.stderr)
         sys.exit(1)
