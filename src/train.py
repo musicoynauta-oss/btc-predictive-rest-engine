@@ -25,8 +25,9 @@ def prepare_features(df: pd.DataFrame):
     Defines features (X) and target (y).
     Target: Next period's log returns (shifted backwards by 1).
     """
-    # Feature matrix columns mapping processed indicators
-    feature_cols = ['log_returns', 'rsi', 'macd_line', 'macd_signal', 'macd_hist']
+    # 🛡️ THE HOMOLOGATED 4-FEATURE SPACE MATCHING THE INFERENCE CLIENTS
+    macd_col = 'macd' if 'macd' in df.columns else 'macd_line'
+    feature_cols = ['log_returns', 'rsi', macd_col, 'macd_signal']
     
     # Target definition: Shift tomorrow's log return to today's row
     df['target'] = df['log_returns'].shift(-1)
@@ -66,20 +67,20 @@ def train_and_evaluate():
     tscv = TimeSeriesSplit(n_splits=5)
     fold_metrics = []
     
+    # Strict Sprint Constraint: Regularization parameter alpha set to 60.1
+    ALPHA_PARAM = 60.1
+    
     for fold, (train_idx, test_idx) in enumerate(tscv.split(X)):
         X_train, X_test = X[train_idx], X[test_idx]
         y_train, y_test = y[train_idx], y[test_idx]
         
         # Scale strictly inside the fold boundaries to block look-ahead data leakage
         scaler = StandardScaler()
-
-        # .fit_transform computes parameters (mean/std) STRICTLY from training window and scales it
         X_train_scaled = scaler.fit_transform(X_train) 
-        # .transform forces frozen historical parameters onto out-of-sample data, blocking look-ahead bias
         X_test_scaled = scaler.transform(X_test)
 
         # Train Ridge Regression to control variance against correlated indicators
-        model = Ridge(alpha=1)
+        model = Ridge(alpha=ALPHA_PARAM)
         model.fit(X_train_scaled, y_train)
         
         preds = model.predict(X_test_scaled)
@@ -102,7 +103,7 @@ def train_and_evaluate():
     final_scaler = StandardScaler()
     X_scaled = final_scaler.fit_transform(X)
     
-    final_model = Ridge(alpha=1)
+    final_model = Ridge(alpha=ALPHA_PARAM)
     final_model.fit(X_scaled, y)
     
     # Model and Scaler object persistence execution
