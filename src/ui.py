@@ -49,16 +49,19 @@ if app_mode == "Live Dashboard":
         df = pd.read_csv(PROCESSED_DATA_PATH)
         latest_row = df.iloc[-1]
         
+        # 🛡️ DETECTOR INTELIGENTE DE COLUMNAS MACD (Evita el KeyError)
+        macd_col = 'macd' if 'macd' in df.columns else 'macd_line'
+        
         col1, col2, col3, col4 = st.columns(4)
         col1.metric("Date (Latest Candle)", str(latest_row['date']))
         col2.metric("Log Returns", f"{latest_row['log_returns']:.4f}")
         col3.metric("RSI (14 Per)", f"{latest_row['rsi']:.2f}")
-        col4.metric("MACD Line", f"{latest_row['macd']:.4f}")
+        col4.metric("MACD Line", f"{latest_row[macd_col]:.4f}")
         
         payload = {
             "log_returns": float(latest_row['log_returns']),
             "rsi": float(latest_row['rsi']),
-            "macd": float(latest_row['macd']),
+            "macd": float(latest_row[macd_col]),
             "macd_signal": float(latest_row['macd_signal'])
         }
         
@@ -66,12 +69,10 @@ if app_mode == "Live Dashboard":
         st.subheader("🔮 Live AI Market Forecast (One-Step-Ahead)")
         
         if st.button("Trigger Inference Engine"):
-            # Hybrid routing logic
             raw_features = [payload["log_returns"], payload["rsi"], payload["macd"], payload["macd_signal"]]
             features_matrix = np.array(raw_features).reshape(1, -1)
             
             try:
-                # Primary choice: Try communicating with the REST API
                 response = requests.post(API_URL, json=payload, timeout=2)
                 if response.status_code == 200:
                     result = response.json()
@@ -83,10 +84,9 @@ if app_mode == "Live Dashboard":
                 else:
                     raise requests.exceptions.ConnectionError()
             except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
-                # Senior Fallback: Run standalone local inference if the API server is down
                 if local_model_loaded:
                     features_scaled = cloud_scaler.transform(features_matrix)
-                    prediction_decimal = float(cloud_model.predict(features_scaled)[0])
+                    prediction_decimal = float(cloud_model.predict(features_scaled))
                     signal = "BULLISH 🟢 (Buy / Long Advantage)" if prediction_decimal > 0 else "BEARISH 🔴 (Sell / Short Advantage)"
                     if prediction_decimal > 0: st.success(f"### {signal}")
                     else: st.error(f"### {signal}")
@@ -130,7 +130,7 @@ else:
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
             if local_model_loaded:
                 features_scaled = cloud_scaler.transform(features_matrix)
-                prediction_decimal = float(cloud_model.predict(features_scaled)[0])
+                prediction_decimal = float(cloud_model.predict(features_scaled))
                 signal = "BULLISH 🟢 (Buy / Long Advantage)" if prediction_decimal > 0 else "BEARISH 🔴 (Sell / Short Advantage)"
                 if prediction_decimal > 0: st.success(f"### {signal}")
                 else: st.error(f"### {signal}")
