@@ -1,0 +1,23 @@
+# Entornos virtuales locales
+venv/
+.venv/
+env/
+
+# Caché de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Datos crudos y procesados (Hugging Face los genera solo)
+data/raw/*
+data/processed/*
+
+# Modelos y escaladores guardados locales
+models/*.pkl
+
+# Archivos de configuración de editores y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
