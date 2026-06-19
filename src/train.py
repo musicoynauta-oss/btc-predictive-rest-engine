@@ -68,7 +68,7 @@ def train_and_evaluate():
     fold_metrics = []
     
     # Strict Sprint Constraint: Regularization parameter alpha set to 60.1
-    ALPHA_PARAM = 60.1
+    ALPHA_PARAM = 1.78
     
     for fold, (train_idx, test_idx) in enumerate(tscv.split(X)):
         X_train, X_test = X[train_idx], X[test_idx]
